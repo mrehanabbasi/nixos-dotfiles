@@ -118,7 +118,10 @@ in
             notesnook.enable = true;
             obsidian.enable = true;
             bitwarden.enable = true;
-            unity.enable = true;
+            # Off: unityhub pulls corefonts, which is unfree (never substituted)
+            # and only downloadable from SourceForge, whose mirrors are
+            # unreachable from this network. Re-enable where they resolve.
+            unity.enable = false;
             blender.enable = true;
             bat.enable = true;
             btop.enable = true;
