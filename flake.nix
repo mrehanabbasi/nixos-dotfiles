@@ -30,19 +30,20 @@
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
     dms = {
-      url = "github:AvengeMedia/DankMaterialShell/stable";
+      url = "github:duxlabs-dev/dux-shell/stable";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Greeter split out of DankMaterialShell (dms.nixosModules.greeter is now a
-    # stub). No stable branch upstream, so this tracks master.
+    # Greeter split out of the shell (dms.nixosModules.greeter is now a stub).
+    # Upstream has stable-2.x branches, but they have diverged from master (and
+    # drop the dux-qt-base input), so this keeps tracking master.
     dank-greeter = {
-      url = "github:AvengeMedia/dank-greeter";
+      url = "github:duxlabs-dev/dux-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     dms-plugin-registry = {
-      url = "github:AvengeMedia/dms-plugin-registry";
+      url = "github:duxlabs-dev/dux-plugin-registry";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
