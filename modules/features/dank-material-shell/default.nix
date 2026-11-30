@@ -2,6 +2,15 @@
 # Replaces: waybar, swaync, hypridle, hyprlock, gtk theming
 { inputs, ... }:
 
+let
+  # Every lock screen / greeter widget instance carries these; one screen here,
+  # and a synced position keeps the layout identical if that ever changes.
+  lockWidgetCommon = {
+    displayPreferences = [ "all" ];
+    syncPositionAcrossScreens = true;
+  };
+in
+
 {
   flake.modules.homeManager.dank-material-shell =
     {
@@ -51,15 +60,14 @@
         programs.dank-material-shell = {
           enable = true;
 
-          # Patch lock screen: custom wallpaper, reduced blur, halved fonts
+          # Reduced lock screen blur. The blur strength lives in Theme.qml as a
+          # hardcoded readonly property, so a patch is the only way to lower it;
+          # the lock wallpaper itself is a plain setting (lockScreenWallpaperPath
+          # below), and the clock is sized by its widget now, not a fixed font.
           package = inputs.dms.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
             postInstall = (old.postInstall or "") + ''
-              chmod -R u+w $out/share/quickshell/dms/Modules/Lock
+              chmod u+w $out/share/quickshell/dms/Common/Theme.qml
               patch -p1 -d $out/share/quickshell/dms < ${./lock-screen-customize.patch}
-              substituteInPlace $out/share/quickshell/dms/Modules/Lock/LockScreenContent.qml \
-                --replace-fail "@LOCK_WALLPAPER@" "file://${./lock.png}"
-              sed -i 's/font\.pixelSize: 120/font.pixelSize: 60/g' \
-                $out/share/quickshell/dms/Modules/Lock/LockScreenContent.qml
             '';
           });
 
@@ -98,8 +106,9 @@
             runUserMatugenTemplates = true;
 
             # Enable DMS theming for GTK/Qt (Catppuccin Mocha Blue)
-            gtkThemingEnabled = true;
-            qtThemingEnabled = true;
+            # GTK/Qt theming has no toggle of its own any more: the matugen
+            # templates that write the themes (matugenTemplateGtk, *Qt5ct,
+            # *Qt6ct, *Kcolorscheme, *Qtengine) are each enabled by default.
             syncModeWithPortal = true; # Sync dark mode with XDG portal
 
             # Font
@@ -108,32 +117,17 @@
             fontWeight = 400;
             fontScale = 1.0;
 
-            # Bar visibility
-            showLauncherButton = true;
-            showWorkspaceSwitcher = true;
-            showFocusedWindow = true;
-            showClock = true;
-            showBattery = hasBattery;
-            showSystemTray = true;
-            showNotificationButton = true;
-            showCpuUsage = true;
-            showMemUsage = true;
-            showCpuTemp = true;
-            showMusic = true;
-            showClipboard = true;
-            launcherLogoMode = "os";
+            # Which widgets the bar shows is the barConfigs widget lists below;
+            # the old global show* flags no longer have a consumer. Per-widget
+            # options (launcherLogoMode, showWorkspaceIndex, ...) live on the
+            # widget entry itself, also below.
 
             # Clock and date settings
-            use24HourClock = false;
+            clockFormat = "12h";
             showSeconds = false;
             padHours12Hour = true;
             clockDateFormat = "ddd d MMM yyyy";
             lockDateFormat = "ddd d MMM yyyy";
-
-            # Workspace configuration
-            showWorkspaceIndex = true;
-            workspaceFollowFocus = true;
-            showOccupiedWorkspacesOnly = false;
 
             # Hyprland layout overrides (match current settings)
             hyprlandLayoutGapsOverride = 2; # gaps_in
@@ -141,9 +135,11 @@
             hyprlandLayoutBorderSize = 1; # border_size
 
             # Visual effects
-            cornerRadius = 8;
+            # Corner radius is a mode plus a value now: "fixed" pins every
+            # surface to fixedRadius instead of scaling the Material shape set.
+            radiusMode = "fixed";
+            fixedRadius = 8;
             popupTransparency = 1.0;
-            dockTransparency = 1.0;
             blurEnabled = true;
             m3ElevationEnabled = true;
             enableRippleEffects = true;
@@ -167,21 +163,61 @@
             notificationHistoryMaxCount = 50;
             notificationPopupPosition = 0; # Top-right
 
-            # Lock screen
-            lockScreenShowTime = true;
-            lockScreenShowDate = true;
-            lockScreenShowProfileImage = false;
-            lockScreenShowPasswordField = true;
-            lockScreenShowMediaPlayer = true;
-            lockScreenShowPowerActions = true;
+            # Lock screen. The screen is a free-form widget layer now, so what
+            # it shows is this instance list rather than the old lockScreenShow*
+            # flags; positions come from the stock layout until something is
+            # dragged. Omitted config keys fall back to upstream defaults.
+            lockScreenWallpaperPath = "${./lock.png}";
+            lockScreenWallpaperFillMode = "Fill";
+            lockScreenWidgetInstances = [
+              {
+                id = "lock_clock";
+                widgetType = "desktopClock";
+                enabled = true;
+                config = lockWidgetCommon;
+              }
+              {
+                id = "lock_date";
+                widgetType = "lockDate";
+                enabled = true; # off by default upstream
+                config = lockWidgetCommon;
+              }
+              {
+                id = "lock_auth";
+                widgetType = "lockAuth";
+                enabled = true;
+                config = lockWidgetCommon // {
+                  profileVisibility = "never";
+                  passwordVisibility = "always";
+                };
+              }
+              {
+                id = "lock_notifications";
+                widgetType = "lockNotifications";
+                enabled = true;
+                config = lockWidgetCommon;
+              }
+              {
+                id = "lock_status";
+                widgetType = "lockStatus";
+                enabled = true;
+                config = lockWidgetCommon // {
+                  showMediaPlayer = true;
+                };
+              }
+              {
+                id = "lock_power";
+                widgetType = "lockPower";
+                enabled = true; # off by default upstream
+                config = lockWidgetCommon;
+              }
+            ];
 
             # Launcher
-            appLauncherViewMode = "list";
             sortAppsAlphabetically = false;
 
             # Audio
             audioVisualizerEnabled = true;
-            waveProgressEnabled = true;
 
             # OSD
             osdVolumeEnabled = true;
@@ -195,8 +231,8 @@
             customPowerActionReboot = "pkill -TERM brave; systemctl reboot";
             customPowerActionPowerOff = "pkill -TERM brave; systemctl poweroff";
 
-            # Wallpaper (replaces hyprpaper)
-            wallpaperPath = "${./wallpaper.png}";
+            # Wallpaper (replaces hyprpaper). Only the fill mode is a setting;
+            # the path itself is session state - see `session` below.
             wallpaperFillMode = "Fill";
 
             # Bar config
@@ -209,8 +245,21 @@
                 screenPreferences = [ "all" ];
                 showOnLastDisplay = true;
                 leftWidgets = [
-                  "launcherButton"
-                  "workspaceSwitcher"
+                  # Widget options sit on the widget entry; the matching global
+                  # settings (launcherLogoMode, showWorkspaceIndex, ...) were
+                  # removed upstream.
+                  {
+                    id = "launcherButton";
+                    enabled = true;
+                    launcherLogoMode = "os";
+                  }
+                  {
+                    id = "workspaceSwitcher";
+                    enabled = true;
+                    showWorkspaceIndex = true;
+                    workspaceFollowFocus = true;
+                    showOccupiedWorkspacesOnly = false;
+                  }
                   "focusedWindow"
                 ];
                 centerWidgets = [
@@ -237,8 +286,10 @@
                 ++ [
                   "controlCenterButton"
                   "notificationButton"
+                  # Native power menu widget. The sessionPower plugin was
+                  # dropped from the registry; DMS ships powerMenuButton now.
                   {
-                    id = "sessionPower";
+                    id = "powerMenuButton";
                     enabled = true;
                   }
                 ];
@@ -257,6 +308,13 @@
             # plugin was dropped from the registry).
             batteryLowThreshold = 30;
             batteryCriticalThreshold = 15;
+          };
+
+          # Session state (~/.local/state/dms/session.json). The wallpaper path
+          # lives here rather than in settings.json; DMS rewrites this file
+          # itself, so keep it to values that should not drift.
+          session = {
+            wallpaperPath = "${./wallpaper.png}";
           };
 
           # Clipboard settings
@@ -285,11 +343,6 @@
                 # Trigger key to open Bitwarden search (default: "[")
                 triggerKey = "[";
               };
-            };
-
-            # sessionPower - Power/session management plugin
-            sessionPower = {
-              enable = true;
             };
 
             # calculator - Calculator in DMS launcher (replaces rofi-calc)
@@ -434,7 +487,39 @@
                 # Greeter now reads the lock screen wallpaper keys, not greeterWallpaper*.
                 lockScreenWallpaperPath = "${./login.png}";
                 lockScreenWallpaperFillMode = "Fill";
-                lockScreenShowProfileImage = false;
+                # The greeter renders the same widget layer as the lock screen,
+                # so what it shows - and whether the avatar shows with it - is
+                # this instance list, not the old lockScreenShow* flags. The
+                # left-aligned placement is patched into the greeter package.
+                greeterWidgetInstances = [
+                  {
+                    id = "lock_clock";
+                    widgetType = "desktopClock";
+                    enabled = true;
+                    config = lockWidgetCommon;
+                  }
+                  {
+                    id = "lock_date";
+                    widgetType = "lockDate";
+                    enabled = true;
+                    config = lockWidgetCommon;
+                  }
+                  {
+                    id = "lock_auth";
+                    widgetType = "lockAuth";
+                    enabled = true;
+                    config = lockWidgetCommon // {
+                      profileVisibility = "never";
+                      passwordVisibility = "always";
+                    };
+                  }
+                  {
+                    id = "greeter_session";
+                    widgetType = "greeterSession";
+                    enabled = true;
+                    config = lockWidgetCommon;
+                  }
+                ];
               }
             )
           } settings.json

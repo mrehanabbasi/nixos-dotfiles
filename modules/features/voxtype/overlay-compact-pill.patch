@@ -1,6 +1,6 @@
---- a/DmsVoxtypeActivityOverlay.qml	2026-09-26 21:11:42.676288510 +0500
-+++ b/DmsVoxtypeActivityOverlay.qml	2026-09-26 21:12:20.111381059 +0500
-@@ -38,9 +38,13 @@
+--- a/DmsVoxtypeActivityOverlay.qml
++++ b/DmsVoxtypeActivityOverlay.qml
+@@ -39,9 +39,13 @@
      readonly property bool isGenerating: currentState === "transcribing" || waitingForTranscript || pendingGeneration
      readonly property bool pillActive: isRecording || isGenerating
      readonly property bool showTrailingSlot: showCancelButton && (isRecording || displayGenerating)
@@ -16,20 +16,20 @@
  
      function resetOverlayState(clearTranscript) {
          barValues = Array.from({ length: 12 }, () => 0)
-@@ -366,7 +370,7 @@
+@@ -381,7 +385,7 @@
              anchors.bottom: parent.bottom
-             anchors.bottomMargin: 12
+             anchors.bottomMargin: Theme.spacingM
              width: root.pillWidth
 -            height: 48
 +            height: 24
              radius: height / 2
  
              Behavior on width {
-@@ -391,11 +395,11 @@
+@@ -406,11 +410,11 @@
  
              Row {
                  anchors.centerIn: parent
--                spacing: 8
+-                spacing: Theme.spacingS
 +                spacing: 5
  
                  Item {
@@ -40,7 +40,7 @@
                      anchors.verticalCenter: parent.verticalCenter
                      clip: !root.displayGenerating
  
-@@ -404,14 +408,14 @@
+@@ -419,14 +423,14 @@
                          visible: root.displayGenerating
                          running: visible
                          anchors.centerIn: parent
@@ -53,12 +53,12 @@
  
                      Row {
                          anchors.centerIn: parent
--                        spacing: 4
+-                        spacing: Theme.spacingXS
 +                        spacing: 2
                          visible: root.isRecording && !root.displayGenerating && root.visualizerMode !== "waveform"
  
                          Repeater {
-@@ -425,9 +429,9 @@
+@@ -440,9 +444,9 @@
                                      ? Math.min(1.0, (root.barValues[index] / 100.0) * root.visualizerGain)
                                      : 0.0
  
@@ -71,7 +71,7 @@
                                  anchors.verticalCenter: parent.verticalCenter
  
                                  color: Qt.rgba(
-@@ -455,10 +459,10 @@
+@@ -470,10 +474,10 @@
                                  required property int index
                                  property real level: root.waveformSamples[index] || 0
  
@@ -86,7 +86,7 @@
                                  anchors.verticalCenter: parent.verticalCenter
                                  color: Theme.primary
                              }
-@@ -470,7 +474,7 @@
+@@ -485,7 +489,7 @@
                      id: cancelButton
                      visible: root.showTrailingSlot
                      anchors.verticalCenter: parent.verticalCenter

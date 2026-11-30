@@ -45,6 +45,7 @@
   pango,
   qt6,
   systemdLibs,
+  tpm2-tss,
 
   # runtime deps
   bubblewrap,
@@ -125,6 +126,10 @@ stdenv.mkDerivation (finalAttrs: {
     qt6.qtbase
     stdenv.cc.cc.lib
     systemdLibs
+    # remote-control-device-key.node seals the device key against the TPM:
+    # libtss2-esys / libtss2-mu / libtss2-tcti-device. Not in the upstream PR,
+    # which predates that native module - drop this when _pkg/ goes away.
+    tpm2-tss
   ];
 
   runtimeDependencies = lib.optionals isLinux [

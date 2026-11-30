@@ -1,6 +1,6 @@
 --- a/Modules/Greetd/GreeterContent.qml
 +++ b/Modules/Greetd/GreeterContent.qml
-@@ -806,15 +806,7 @@
+@@ -842,15 +842,9 @@
          asynchronous: false
          cache: true
          visible: source !== ""
@@ -13,35 +13,63 @@
 -            blurMax: Theme.lockScreenBlurMax
 -            blurMultiplier: 1
 -        }
++        // Unblurred greeter wallpaper: login.png is a prepared image, and
++        // upstream blur turns it to mush.
 +        layer.enabled: false
  
          Behavior on opacity {
              NumberAnimation {
-@@ -850,7 +842,8 @@
-         Column {
-             id: greeterMainColumn
+--- a/Modules/Greetd/GreeterWidgetLayer.qml
++++ b/Modules/Greetd/GreeterWidgetLayer.qml
+@@ -69,18 +69,30 @@
+         return null;
+     }
  
--            anchors.horizontalCenter: parent.horizontalCenter
-+            anchors.left: parent.left
-+            anchors.leftMargin: 80
-             anchors.verticalCenter: parent.verticalCenter
-             spacing: Theme.spacingM
-             width: Math.min(LockMetrics.passwordRowWidth, parent.width - Theme.spacingXL * 2)
-@@ -864,7 +857,7 @@
-                 Row {
-                     id: clockText
- 
--                    anchors.horizontalCenter: parent.horizontalCenter
-+                    anchors.left: parent.left
-                     anchors.top: parent.top
-                     spacing: 0
- 
-@@ -940,7 +933,7 @@
-             StyledText {
-                 id: dateText
- 
--                anchors.horizontalCenter: parent.horizontalCenter
-+                anchors.left: parent.left
-                 text: systemClock.date.toLocaleDateString(I18n.locale(), SettingsData.lockDateFormat !== "" ? SettingsData.lockDateFormat : Locale.LongFormat)
-                 font.pixelSize: Theme.fontSizeXLarge
-                 color: Theme.lockScreenContentColor
+-    // Same stock layout as the DMS lock screen.
++    // Left-aligned cluster instead of the stock centred layout: clock, date and
++    // the auth field sit in one column 80px from the left edge, vertically
++    // centred, so the login UI never covers the subject of login.png. The DMS
++    // lock screen keeps upstream's centred placement; only the greeter moves.
++    readonly property real leftInset: 80
++
++    // Same stock layout as the DMS lock screen, left-aligned.
+     function stockRect(widgetType, item) {
+         const centerX = (width - item.width) / 2;
+         const clock = itemOfType("desktopClock");
++        const auth = itemOfType("lockAuth");
+         switch (widgetType) {
+         case "desktopClock":
+             {
+-                const published = item.automaticPlacement ? publishedPosition(item.instanceId) : null;
+-                if (published)
+-                    return published;
++                // Published placements track where the user dragged the clock on
++                // their own lock screen; the greeter column is fixed, so ignore
++                // them and stack the clock straight above the auth field.
++                if (auth)
++                    return {
++                        x: leftInset,
++                        y: Math.max(edgeInset, auth.y - Theme.spacingM - item.height)
++                    };
+                 return {
+-                    x: Math.max(0, centerX),
++                    x: leftInset,
+                     y: edgeInset + dateOffset(item)
+                 };
+             }
+@@ -88,13 +100,13 @@
+             {
+                 const attached = item === dateForClock(clock);
+                 return {
+-                    x: attached ? (clock.x + clock.width / 2 > width / 2 ? clock.x + clock.width - item.width : clock.x) : edgeInset,
++                    x: attached ? clock.x : leftInset,
+                     y: attached ? Math.max(0, clock.y - Theme.spacingS - item.height) : edgeInset
+                 };
+             }
+         case "lockAuth":
+             return {
+-                x: centerX,
++                x: leftInset,
+                 y: height / 2 - item.height / 2
+             };
+         case "lockStatus":
