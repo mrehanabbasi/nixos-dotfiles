@@ -99,6 +99,7 @@ _:
     {
       config,
       lib,
+      pkgs,
       osConfig ? null,
       ...
     }:
@@ -200,6 +201,24 @@ _:
       };
 
       config = lib.mkIf cfg.enable {
+        # The Home Manager Hyprland module turns on its own xdg.portal, and that
+        # sets NIX_XDG_DESKTOP_PORTAL_DIR to the user profile - which shadows the
+        # system portal directory entirely. Without the gtk backend repeated here
+        # the frontend finds no implementation for Settings (so Electron apps read
+        # no colour-scheme and stay light) or FileChooser (so native save dialogs
+        # fail), even though the NixOS side above lists it.
+        xdg.portal = {
+          extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+          config.hyprland = {
+            default = [
+              "hyprland"
+              "gtk"
+            ];
+            "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+            "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+          };
+        };
+
         wayland.windowManager.hyprland = {
           enable = true;
           configType = "lua";
