@@ -362,6 +362,23 @@ in
           };
         };
 
+        # Qt theming. DMS owns qt5ct.conf / qt6ct.conf: its "Apply Qt colors"
+        # button sed-edits custom_palette and color_scheme_path into them, so
+        # they must stay unmanaged here - a read-only store symlink would be
+        # replaced behind Home Manager's back. All this does is install the two
+        # qtct tools, which is what DMS gates on (scripts/qt.sh skips a Qt
+        # version whose qtNct is absent from PATH - that is why only Qt6 was
+        # ever themed) and set the platform theme. The matching env vars are
+        # pinned compositor-side in hyprland.lua, where they win over the
+        # session variables this writes; DMS never sets them itself.
+        qt = {
+          enable = true;
+          platformTheme.name = "qtct";
+          # Fusion is the only widely available style that honours a custom
+          # palette; the stock Windows style hardcodes its own colours.
+          style.name = "Fusion";
+        };
+
         # GTK theming - adw-gtk3 is required for Matugen to theme GTK3 apps like Thunar
         gtk = {
           enable = true;
@@ -390,13 +407,6 @@ in
         xdg.configFile."gtk-4.0/gtk.css".text = ''
           @import url("dank-colors.css");
         '';
-
-        # Packages for theming integration
-        home.packages = with pkgs; [
-          # Qt platform theme plugins for DMS theming integration
-          libsForQt5.qtstyleplugins # Qt5 GTK3 platform theme plugin
-          kdePackages.qt6ct # Qt6 configuration tool (KDE variant for better Dolphin support)
-        ];
 
         # Restart DMS only when its config changes
         # Uses a hash marker to track config changes across rebuilds

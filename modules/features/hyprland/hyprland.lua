@@ -122,8 +122,14 @@ end)
 
 -- Environment
 hl.env("XCURSOR_SIZE", cursorSize)
-hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
-hl.env("QT_QPA_PLATFORMTHEME_QT6", "gtk3")
+-- Qt theming goes through qt5ct/qt6ct, not the gtk3 bridge: Qt5 has no gtk3
+-- platform theme at all (qtstyleplugins ships only libqgtk2.so), so a "gtk3"
+-- value left Qt5 apps on the default light palette. DMS maintains the qtct
+-- configs and the matugen palettes they point at, but never sets these vars
+-- itself; the dank-material-shell module installs the two qtct tools it gates
+-- on.
+hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
+hl.env("QT_QPA_PLATFORMTHEME_QT6", "qt6ct")
 
 -- General / decoration / layouts / misc / input
 hl.config({
