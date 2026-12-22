@@ -362,6 +362,48 @@ in
           };
         };
 
+        # Qt theming, wired to DMS's own matugen output.
+        #
+        # DMS's "Apply Qt colors" button points color_scheme_path at
+        # ~/.local/share/color-schemes/DankMatugen.colors, but that is the KDE
+        # kcolorscheme format ([Colors:Window] BackgroundNormal=30,30,46) and
+        # qtct cannot parse it - it wants [ColorScheme] active_colors=#rrggbb,...
+        # which is the separate file its matugen template writes under
+        # qtNct/colors/matugen.conf. Pointed at the KDE file, qt6ct loads but
+        # silently keeps its stock palette (measured: Window #efefef, i.e. the
+        # same as no platform theme at all); pointed at the file below it
+        # yields exact Catppuccin Mocha (#1e1e2e / #cdd6f4, accent #89b4fa).
+        #
+        # Hence these configs are managed here rather than left to DMS. The
+        # trade-off is that DMS's one-shot button can no longer rewrite them
+        # (store symlink) and the qtct GUIs cannot persist their own settings -
+        # both acceptable, since what the button writes is the broken path.
+        qt = {
+          enable = true;
+          platformTheme.name = "qtct";
+          # Harmless alongside a custom palette (verified), and pins the style
+          # for apps that would otherwise inherit something palette-hostile.
+          style.name = "Fusion";
+          qt5ctSettings.Appearance = {
+            icon_theme = "Papirus-Dark";
+            custom_palette = true;
+            color_scheme_path = "${config.xdg.configHome}/qt5ct/colors/matugen.conf";
+          };
+          qt6ctSettings.Appearance = {
+            icon_theme = "Papirus-Dark";
+            custom_palette = true;
+            color_scheme_path = "${config.xdg.configHome}/qt6ct/colors/matugen.conf";
+          };
+        };
+
+        # The qtct platform theme hardcodes QT_QPA_PLATFORMTHEME=qt5ct, which
+        # every Qt6 app would read as a plugin name that only exists for Qt5.
+        # Qt has no per-version variant of this variable (QT_QPA_PLATFORMTHEME_QT6
+        # is read by nothing in the qtbase closure, nor mapped by the nixpkgs Qt
+        # wrapper), so the value has to name one version: Qt6, matching every Qt
+        # GUI here. Keep it in step with the hl.env() line in hyprland.lua.
+        home.sessionVariables.QT_QPA_PLATFORMTHEME = lib.mkForce "qt6ct";
+
         # GTK theming - adw-gtk3 is required for Matugen to theme GTK3 apps like Thunar
         gtk = {
           enable = true;
@@ -390,13 +432,6 @@ in
         xdg.configFile."gtk-4.0/gtk.css".text = ''
           @import url("dank-colors.css");
         '';
-
-        # Packages for theming integration
-        home.packages = with pkgs; [
-          # Qt platform theme plugins for DMS theming integration
-          libsForQt5.qtstyleplugins # Qt5 GTK3 platform theme plugin
-          kdePackages.qt6ct # Qt6 configuration tool (KDE variant for better Dolphin support)
-        ];
 
         # Restart DMS only when its config changes
         # Uses a hash marker to track config changes across rebuilds

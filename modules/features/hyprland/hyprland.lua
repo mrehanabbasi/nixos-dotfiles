@@ -122,8 +122,21 @@ end)
 
 -- Environment
 hl.env("XCURSOR_SIZE", cursorSize)
-hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
-hl.env("QT_QPA_PLATFORMTHEME_QT6", "gtk3")
+-- Qt theming goes through qt6ct. DMS maintains the qtct configs and the
+-- matugen palettes they point at, but never sets this var itself.
+--
+-- There is deliberately no QT_QPA_PLATFORMTHEME_QT6 here: Qt reads no such
+-- variable (nothing in the qtbase closure mentions it, and the nixpkgs Qt
+-- wrapper does not map it onto QT_QPA_PLATFORMTHEME either), so a split
+-- qt5ct/qt6ct pair left every Qt6 app asking for a "qt5ct" plugin that only
+-- exists for Qt5 - no platform theme, default light palette.
+--
+-- One variable cannot serve both Qt versions, since each plugin registers
+-- only its own key. Qt6 wins: every Qt GUI here is Qt6, and Qt5 had no
+-- theming under the previous gtk3 value either (qtstyleplugins ships only
+-- libqgtk2.so). qt5ct stays installed so DMS keeps its config in sync for
+-- whenever a Qt5 app shows up; such an app needs this var overridden for it.
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- General / decoration / layouts / misc / input
 hl.config({
