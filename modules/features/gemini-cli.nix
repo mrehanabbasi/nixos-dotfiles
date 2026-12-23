@@ -1,5 +1,7 @@
-# Gemini CLI - AI coding assistant
-_:
+# Gemini CLI - AI coding assistant (upstream renamed it Antigravity CLI)
+# Package comes from nixpkgs-unstable: the harness ships several releases a
+# week and the stable channel lags far behind.
+{ inputs, ... }:
 
 {
   flake.modules.homeManager.gemini-cli =
@@ -11,6 +13,10 @@ _:
     }:
     let
       cfg = config.features."gemini-cli";
+      pkgs-unstable = import inputs.nixpkgs-unstable {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        inherit (pkgs) config;
+      };
       catppuccinMochaTheme = {
         name = "Catppuccin Mocha";
         type = "custom";
@@ -39,7 +45,7 @@ _:
       config = lib.mkIf cfg.enable {
         programs.antigravity-cli = {
           enable = true;
-          package = pkgs.gemini-cli;
+          package = pkgs-unstable.antigravity-cli;
           settings = {
             general = {
               preferredEditor = "nvim";

@@ -1,6 +1,8 @@
 # Claude Code - AI coding assistant configuration
 # Extends the upstream Home Manager claude-code module with custom defaults
-_:
+# Package comes from nixpkgs-unstable: the harness ships several releases a
+# week and the stable channel lags far behind.
+{ inputs, ... }:
 
 {
   flake.modules.homeManager.claude =
@@ -12,6 +14,10 @@ _:
     }:
     let
       cfg = config.features.claude;
+      pkgs-unstable = import inputs.nixpkgs-unstable {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        inherit (pkgs) config;
+      };
       # Status line script with Catppuccin colors and real-time session info
       statuslineScript = pkgs.writeShellScript "statusline-command" (
         builtins.readFile ./statusline-command.sh
@@ -35,6 +41,7 @@ _:
       config = lib.mkIf cfg.enable {
         programs.claude-code = {
           enable = lib.mkDefault true;
+          package = pkgs-unstable.claude-code;
           settings = {
             "$schema" = "https://json.schemastore.org/claude-code-settings.json";
             alwaysThinkingEnabled = true;
