@@ -74,6 +74,23 @@
         printf '%s' "$out"
       '';
 
+      voxtypePkgs = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system};
+
+      # nixpkgs 26.11 added LIBSQLITE3_SYS_USE_PKG_CONFIG=1 to the cargo setup
+      # hook, and that env var beats rusqlite's `bundled` feature: libsqlite3-sys
+      # stops vendoring sqlite and links the system one instead, which upstream
+      # never had to list, so the build dies on `cannot find -lsqlite3`. The
+      # pinned rev is already upstream HEAD, so there is no fix to bump to.
+      # packages.vulkan is a symlinkJoin over the unwrapped build, hence the
+      # two-level override: patch the build, then re-wrap it.
+      voxtypeVulkan = voxtypePkgs.vulkan.overrideAttrs (_: {
+        paths = [
+          (voxtypePkgs.voxtype-vulkan-unwrapped.overrideAttrs (old: {
+            buildInputs = old.buildInputs ++ [ pkgs.sqlite ];
+          }))
+        ];
+      });
+
       # Registry plugin, patched down to roughly half its upstream size: the
       # stock pill is scaled for a 48px bar and dominates the screen next to a
       # 2px-gap layout. Transcribing-phase visibility is upstream as of 1.3.0.
@@ -138,7 +155,7 @@
               # every GPU. In the binary cache, unlike CUDA. mkDefault so a
               # host with no GPU (or one needing a different backend) can swap
               # it without mkForce.
-              package = lib.mkDefault inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system}.vulkan;
+              package = lib.mkDefault voxtypeVulkan;
 
               # Fetched declaratively by the voxtype HM module (whisper models only),
               # so there is no manual `voxtype setup model` step.
