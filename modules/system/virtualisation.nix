@@ -58,6 +58,11 @@ _:
           spiceUSBRedirection.enable = true;
         };
 
+        # The libvirtd module wires up virtchd (cloud-hypervisor driver)
+        # unconditionally, which pulls in an insecure cloud-hypervisor
+        # (GHSA-v7p5-939x-236r). Only the QEMU driver is used here.
+        systemd.services.virtchd.path = lib.mkForce [ ];
+
         # Enable dconf (required by virt-manager)
         programs.dconf.enable = true;
 
