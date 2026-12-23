@@ -60,17 +60,6 @@ in
         programs.dank-material-shell = {
           enable = true;
 
-          # Reduced lock screen blur. The blur strength lives in Theme.qml as a
-          # hardcoded readonly property, so a patch is the only way to lower it;
-          # the lock wallpaper itself is a plain setting (lockScreenWallpaperPath
-          # below), and the clock is sized by its widget now, not a fixed font.
-          package = inputs.dms.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-            postInstall = (old.postInstall or "") + ''
-              chmod u+w $out/share/quickshell/dms/Common/Theme.qml
-              patch -p1 -d $out/share/quickshell/dms < ${./lock-screen-customize.patch}
-            '';
-          });
-
           # Systemd integration
           systemd = {
             enable = true;
@@ -167,6 +156,9 @@ in
             # it shows is this instance list rather than the old lockScreenShow*
             # flags; positions come from the stock layout until something is
             # dragged. Omitted config keys fall back to upstream defaults.
+            # Blur is a 0-100 strength scaled against a 32px radius, so 10 keeps
+            # the wallpaper readable where the stock 80 smears it flat.
+            lockScreenBlurStrength = 10;
             lockScreenWallpaperPath = "${./lock.png}";
             lockScreenWallpaperFillMode = "Fill";
             lockScreenWidgetInstances = [
