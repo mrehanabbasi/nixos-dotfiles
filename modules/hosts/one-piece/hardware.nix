@@ -58,7 +58,12 @@ _:
         ];
       };
 
+      # Swap lives in RAM, not on the SSD. Nothing here declares a resume
+      # device or a swap area, so hibernate is not available either way; zram
+      # only compresses within RAM and cannot evict cold anonymous pages, so
+      # add real swap if resident VM/model memory ever becomes the constraint.
       swapDevices = [ ];
+      zramSwap.enable = true;
 
       networking.useDHCP = lib.mkDefault true;
 
