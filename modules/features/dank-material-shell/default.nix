@@ -514,6 +514,14 @@ in
           logs.save = true; # Enable logging for debugging
         };
 
+        # greetd's preStart is `set -e` followed by `cd /var/lib/dms-greeter`,
+        # and nothing upstream creates that directory - no StateDirectory, no
+        # tmpfiles rule. It survives here only because it predates this module;
+        # on a fresh install ExecStartPre fails and greetd never starts.
+        # Ownership matches what the greeter already runs as, since it writes
+        # logs there (logs.save above).
+        systemd.tmpfiles.rules = [ "d /var/lib/dms-greeter 0750 greeter greeter -" ];
+
         # Place settings.json with the exact name the greeter expects.
         # Cleans up stale files left from earlier configFiles experiments.
         systemd.services.greetd.preStart = lib.mkAfter ''
