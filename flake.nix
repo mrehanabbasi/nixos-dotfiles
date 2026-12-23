@@ -6,6 +6,16 @@
     nixpkgs-unstable.url = "nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
+    # Install-time only: one-piece-disk declares the layout, disko-install
+    # applies it. No host imports disko.nixosModules.disko, so nothing here
+    # touches a running system. Pinned to the release tag rather than
+    # `latest`, which is a tag that moves across releases - the CLI is run
+    # from this same rev at install time so the two cannot skew.
+    disko = {
+      url = "github:nix-community/disko/v1.13.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
