@@ -23,7 +23,8 @@
         programs.opencode = {
           enable = true;
           package = pkgs-unstable.opencode;
-          tui = {
+          # OpenCode 2 dropped tui.json for a single global cli.json.
+          cli = {
             theme = "catppuccin";
           };
         };
