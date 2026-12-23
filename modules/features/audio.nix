@@ -52,6 +52,7 @@ _:
           pulseaudio # PulseAudio utilities for compatibility with PipeWire-Pulse
           pavucontrol # PulseAudio/PipeWire volume control GUI
           qpwgraph # PipeWire graph manager/patchbay
+          pipewire.jack # pw-jack: runs a JACK client against PipeWire
         ];
         services.pipewire = {
           enable = true;
@@ -61,8 +62,11 @@ _:
             enable = true;
             support32Bit = true;
           };
-          jack.enable = true;
           wireplumber.enable = true;
+
+          # No `jack.enable`: upstream deprecated it for putting PipeWire's JACK
+          # libs on the global LD_LIBRARY_PATH. The `pw-jack` wrapper installed
+          # above scopes the same libs to a single client instead.
 
           # Enable high-quality Bluetooth audio codecs
           extraConfig.pipewire."92-low-latency" = {
