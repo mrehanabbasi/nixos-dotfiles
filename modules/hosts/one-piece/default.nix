@@ -95,7 +95,7 @@ in
       # ════════════════════════════════════════════════════════════════════
       {
         time.timeZone = "Asia/Karachi";
-        system.stateVersion = "26.05";
+        system.stateVersion = "26.11";
         features = {
           sops.enable = true;
           context7.enable = true;

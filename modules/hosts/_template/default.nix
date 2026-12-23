@@ -71,7 +71,7 @@ in
       {
         networking.hostName = "new-hostname";
         time.timeZone = "Asia/Karachi";
-        system.stateVersion = "26.05";
+        system.stateVersion = "26.11";
 
         # Enable features (add/remove as needed for this host)
         features = {

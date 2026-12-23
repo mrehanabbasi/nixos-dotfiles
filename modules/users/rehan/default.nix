@@ -169,7 +169,7 @@ in
           home = {
             username = userName;
             homeDirectory = "/home/${userName}";
-            stateVersion = "26.05";
+            stateVersion = "26.11";
           };
 
           xdg.enable = true;
