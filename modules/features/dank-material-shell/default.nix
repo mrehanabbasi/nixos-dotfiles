@@ -288,6 +288,19 @@ in
                 noBackground = false; # Background for widgets
               }
             ];
+
+            # Dock. Upstream ships one enabled at the bottom edge by default
+            # (dockConfigs defaults to a single "dock" entry); the bar's
+            # launcherButton already covers it, so keep the instance but switch
+            # it off rather than dropping the list - an empty list leaves the
+            # settings tab with no dock to re-enable.
+            dockConfigs = [
+              {
+                id = "dock";
+                name = "Dock";
+                enabled = false;
+              }
+            ];
           }
           // lib.optionalAttrs hasBattery {
             # Battery-only power management. On a desktop these never fire, and
